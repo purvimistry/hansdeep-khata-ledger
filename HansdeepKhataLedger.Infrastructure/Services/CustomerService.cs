@@ -59,7 +59,6 @@ namespace HansdeepKhataLedger.Infrastructure.Services
             existingCustomer.VillageId = customer.VillageId;
             existingCustomer.AreaId = customer.AreaId;
             existingCustomer.Notes = customer.Notes;
-            existingCustomer.AdvanceBalance = customer.AdvanceBalance;
             existingCustomer.IsActive = customer.IsActive;
 
             existingCustomer.UpdatedAt = DateTime.UtcNow;

@@ -13,7 +13,6 @@ namespace HansdeepKhataLedger.Domain.Entities.Common.Reports
         public string VillageName { get; set; } = string.Empty;
         public string? AreaName { get; set; }
         public string? MobileNumber { get; set; }
-        public decimal AdvanceBalance { get; set; }
         public decimal TotalCredit { get; set; }
         public decimal TotalPayment { get; set; }
         public decimal OutstandingAmount { get; set; }

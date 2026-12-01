@@ -88,7 +88,6 @@ namespace HansdeepKhataLedger.Web.Controllers
                 VillageId = model.VillageId,
                 AreaId = model.AreaId,
                 Notes = model.Notes,
-                AdvanceBalance = model.AdvanceBalance ?? 0,
                 IsActive = true
             };
             await _customerService.AddCustomerAsync(customer, CurrentUserId);
@@ -115,7 +114,6 @@ namespace HansdeepKhataLedger.Web.Controllers
                 VillageId = customer.VillageId,
                 AreaId = customer.AreaId,
                 Notes = customer.Notes,
-                AdvanceBalance = customer.AdvanceBalance
             };
 
             return View(model);
@@ -146,19 +144,13 @@ namespace HansdeepKhataLedger.Web.Controllers
                 VillageId = model.VillageId,
                 AreaId = model.AreaId,
                 Notes = model.Notes,
-                AdvanceBalance = model.AdvanceBalance ?? 0,
                 IsActive = true
             };
             await _customerService.UpdateCustomerAsync(customer, CurrentUserId);
             TempData["Success"] = "Customer updated successfully";
             return RedirectToAction(nameof(Index));
         }
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
-        {
-            return RedirectToAction(nameof(Index));
-        }
+        
 
         [HttpGet]
         public async Task<IActionResult> GetAreas(int villageId)

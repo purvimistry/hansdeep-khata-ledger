@@ -53,10 +53,6 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("AdvanceBalance")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("AlternateMobileNumber")
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");

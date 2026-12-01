@@ -28,9 +28,5 @@ namespace HansdeepKhataLedger.Web.Models.Customer
 
         [StringLength(100, ErrorMessage = "Notes cannot exceed 100 characters.")]
         public string? Notes {  get; set; }
-
-        [Range(0, 999999999.99,
-           ErrorMessage = "Advance balance cannot be negative.")]
-        public decimal? AdvanceBalance { get; set; }
     }
 }

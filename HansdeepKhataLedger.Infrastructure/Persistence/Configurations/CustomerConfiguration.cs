@@ -28,9 +28,6 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Configurations
             builder.Property(x => x.AlternateMobileNumber)
                 .HasMaxLength(15);
 
-            builder.Property(x => x.AdvanceBalance)
-               .HasPrecision(18, 2);
-
             builder.Property(x => x.Notes)
                 .HasMaxLength(100);
 

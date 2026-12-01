@@ -47,9 +47,9 @@ namespace HansdeepKhataLedger.Infrastructure.Services
         {
             return await _ledgerRepository.GetTotalPaymentAmountAsync(searchTerm, startDate, endDate);
         }
-        public async Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm)
+        public async Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm, DateTime? startDate, DateTime? endDate)
         {
-            return await _ledgerRepository.GetCustomerOutstandingReportsAsync(searchTerm);
+            return await _ledgerRepository.GetCustomerOutstandingReportsAsync(searchTerm, startDate, endDate);
         }
     }
 }

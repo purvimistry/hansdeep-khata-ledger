@@ -1,9 +1,4 @@
-﻿
-/* ================================
-   REPORTS PAGE
-================================ */
-
-.reports-page {
+﻿.reports-page {
     display: flex;
     flex-direction: column;
     gap: 28px;
@@ -30,10 +25,6 @@
         font-size: 14px;
         margin: 0;
     }
-
-/* ================================
-   SUMMARY CARDS
-================================ */
 
 .reports-summary-grid {
     display: grid;
@@ -108,9 +99,6 @@
     overflow-wrap: anywhere;
 }
 
-/* ================================
-   REPORT TABLE CARD
-================================ */
 
 .report-table-card {
     background: var(--card);
@@ -149,10 +137,6 @@
     font-size: 12px;
     font-weight: 600;
 }
-
-/* ================================
-   SEARCH
-================================ */
 
 .report-search-form {
     display: flex;
@@ -235,10 +219,29 @@
         border-color: var(--accent);
         color: var(--primary);
     }
+.report-date-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
 
-/* ================================
-   TABLE
-================================ */
+    .report-date-filter input {
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+        transition: all var(--transition-speed) ease;
+    }
+
+        .report-date-filter input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.10);
+        }
 
 .reports-table {
     width: 100%;
@@ -301,19 +304,19 @@
 }
 
     .report-balance.has-due {
-        background: #fff0ed;
-        color: #dc5545;
+        color: #dc2626;
+        background: #fef2f2;
+    }
+
+    .report-balance.has-advance {
+        color: #16a34a;
+        background: #f0fdf4;
     }
 
     .report-balance.settled {
-        background: #e8f7ef;
-        color: #15965b;
+        color: #6b7280;
+        background: #f3f4f6;
     }
-
-/* ================================
-   EMPTY STATE
-================================ */
-
 .report-empty {
     text-align: center;
     padding: 55px 20px !important;
@@ -339,9 +342,68 @@
         font-size: 12px;
     }
 
-/* ================================
-   RESPONSIVE
-================================ */
+.pagination-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Sticky Customer Column */
+
+.reports-table th.sticky-column,
+.reports-table td.sticky-column {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #fff;
+}
+
+.reports-table thead th.sticky-column {
+    z-index: 3;
+    background: var(--table-header, #f8fafc);
+}
+
+.reports-table tbody tr:hover td.sticky-column {
+    background: #f8fafc;
+}
+.table-scroll-hint {
+    display: none;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: #FAFBFD;
+}
+
+/* Report Export Button */
+
+.report-export-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.report-export-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: .25s ease;
+}
+
+    .report-export-btn:hover {
+        background: var(--secondary);
+        color: #fff;
+    }
+
+ /*  RESPONSIVE*/
 
 @media (max-width: 1100px) {
     .reports-summary-grid {
@@ -353,45 +415,60 @@
         flex-direction: column;
         align-items: flex-start;
     }
+    .table-scroll-hint {
+        display: block;
+    }
 }
 @media (max-width: 576px) {
     .reports-page {
         gap: 18px;
     }
-
     .reports-header h1 {
         font-size: 22px;
     }
-
     .reports-summary-grid {
         grid-template-columns: 1fr;
         gap: 12px;
     }
-
     .report-summary-card {
         padding: 18px;
     }
-
     .report-section-header {
         padding: 18px;
         gap: 10px;
     }
-
     .report-search-form {
         padding: 15px 18px;
         flex-wrap: wrap;
     }
-
     .report-search-box {
         flex-basis: 100%;
         max-width: none;
     }
-
     .report-search-btn {
         flex: 1;
     }
-
     .report-reset-btn {
         flex: 1;
+    }
+    .report-date-filter {
+        width: 100%;
+        flex-direction: column;
+    }
+        .report-date-filter input {
+            width: 100%;
+        }
+    .pagination-wrapper {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .report-export-wrapper {
+        width: 100%;
+        margin-left: 0;
+        justify-content: stretch;
+    }
+    .report-export-btn {
+        width: 100%;
     }
 }

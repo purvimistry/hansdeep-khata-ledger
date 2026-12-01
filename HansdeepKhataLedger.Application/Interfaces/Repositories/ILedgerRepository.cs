@@ -25,6 +25,6 @@ namespace HansdeepKhataLedger.Application.Interfaces.Repositories
         Task<decimal> GetTotalCreditAmountAsync(string? searchTerm,DateTime? startDate,DateTime? endDate);
         Task<PagedResult<LedgerEntry>> GetPaymentEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize);
         Task<decimal> GetTotalPaymentAmountAsync(string? searchTerm, DateTime? startDate, DateTime? endDate);
-        Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm);
+        Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm, DateTime? startDate,DateTime? endDate);
     }
 }

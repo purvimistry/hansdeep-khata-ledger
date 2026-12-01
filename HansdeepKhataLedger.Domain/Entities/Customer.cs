@@ -17,7 +17,6 @@ namespace HansdeepKhataLedger.Domain.Entities
         public int? AreaId { get; set;}
         public Area? Area { get; set; }
         public string? Notes { get; set; }  
-        public decimal AdvanceBalance {  get; set; }
         public bool IsActive { get; set; } = true;
         public ICollection<LedgerEntry> LedgerEntries { get; set; } = new List<LedgerEntry>();
 

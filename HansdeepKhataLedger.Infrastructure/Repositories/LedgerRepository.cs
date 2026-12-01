@@ -55,11 +55,10 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
             var customerBalances = await _dbContext.Customers
                 .Select(c => new
                 {
-                    Balance = c.AdvanceBalance +
-                        c.LedgerEntries.Sum(l =>
-                            l.EntryType == LedgerEntryType.Borrow
-                                ? l.Amount
-                                : -l.Amount)
+                    Balance = c.LedgerEntries.Sum(l =>
+                        l.EntryType == LedgerEntryType.Borrow
+                            ? l.Amount
+                            : -l.Amount)
                 })
                 .ToListAsync();
 
@@ -248,8 +247,11 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
             return query;
         }
 
-        public async Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm)
+        public async Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm,DateTime? startDate,DateTime? endDate)
         {
+            DateTime? startDateValue = startDate?.Date;
+            DateTime? endDateValue = endDate?.Date.AddDays(1);
+
             var query = _dbContext.Customers
                 .Include(c => c.Village)
                 .Include(c => c.Area)
@@ -266,6 +268,15 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
                     (c.MobileNumber != null &&
                      c.MobileNumber.Contains(searchTerm)));
             }
+            if (startDateValue.HasValue || endDateValue.HasValue)
+            {
+                query = query.Where(c =>
+                    c.LedgerEntries.Any(l =>
+                        (!startDateValue.HasValue ||
+                         l.EntryDate >= startDateValue.Value) &&
+                        (!endDateValue.HasValue ||
+                         l.EntryDate < endDateValue.Value)));
+            }
 
             return await query
                 .Select(c => new CustomerOutstandingReport
@@ -275,22 +286,22 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
                     VillageName = c.Village.Name,
                     AreaName = c.Area != null ? c.Area.Name : null,
                     MobileNumber = c.MobileNumber,
-
-                    AdvanceBalance = c.AdvanceBalance,
-
                     TotalCredit = c.LedgerEntries
-                        .Where(l => l.EntryType == LedgerEntryType.Borrow)
+                        .Where(l =>
+                            l.EntryType == LedgerEntryType.Borrow &&
+                            (!startDateValue.HasValue || l.EntryDate >= startDateValue.Value) &&
+                            (!endDateValue.HasValue || l.EntryDate < endDateValue.Value))
                         .Sum(l => (decimal?)l.Amount) ?? 0m,
 
                     TotalPayment = c.LedgerEntries
-                        .Where(l => l.EntryType == LedgerEntryType.Payment)
+                        .Where(l =>
+                            l.EntryType == LedgerEntryType.Payment &&
+                            (!startDateValue.HasValue || l.EntryDate >= startDateValue.Value) &&
+                            (!endDateValue.HasValue || l.EntryDate < endDateValue.Value))
                         .Sum(l => (decimal?)l.Amount) ?? 0m,
 
-                    OutstandingAmount = c.AdvanceBalance +
-                        c.LedgerEntries.Sum(l =>
-                            l.EntryType == LedgerEntryType.Borrow
-                                ? l.Amount
-                                : -l.Amount),
+                    OutstandingAmount = c.LedgerEntries.Sum(l =>
+                    l.EntryType == LedgerEntryType.Borrow ? l.Amount : -l.Amount),
 
                     LastTransactionDate = c.LedgerEntries
                         .Max(l => (DateTime?)l.EntryDate)
