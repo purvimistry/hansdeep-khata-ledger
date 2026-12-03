@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
+using HansdeepKhataLedger.Application.Common;
 
 namespace HansdeepKhataLedger.Web.Models.CreditEntry
 {
@@ -14,7 +15,7 @@ namespace HansdeepKhataLedger.Web.Models.CreditEntry
         public decimal Amount { get; set; }
 
         [Required(ErrorMessage = "Please select an entry date")]
-        public DateTime EntryDate { get; set; } = DateTime.Today;
+        public DateTime EntryDate { get; set; } = IndiaTime.Today;
 
         [StringLength(250, ErrorMessage = "Description cannot exceed 250 characters")]
         public string? Description { get; set; }

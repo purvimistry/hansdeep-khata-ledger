@@ -28,6 +28,7 @@ namespace HansdeepKhataLedger.Infrastructure.Services
         }
         public async Task AddLedgerEntryAsync(LedgerEntry ledgerEntry)
         {
+            ledgerEntry.CreatedAt = DateTime.UtcNow;
             await _ledgerRepository.AddAsync(ledgerEntry);
             await _dbContext.SaveChangesAsync();
         }

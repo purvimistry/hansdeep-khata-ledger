@@ -1,4 +1,5 @@
-﻿using HansdeepKhataLedger.Application.Interfaces.Services;
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
 using HansdeepKhataLedger.Domain.Enums;
 using HansdeepKhataLedger.Web.Models.Ledger;
@@ -75,7 +76,7 @@ namespace HansdeepKhataLedger.Web.Controllers
             var model = new LedgerEntryCreateViewModel
             {
                 CustomerId = customerId,
-                EntryDate = DateTime.Now
+                EntryDate = IndiaTime.Now
             };
             ViewBag.CustomerName = customer.FullName;
             return View(model);

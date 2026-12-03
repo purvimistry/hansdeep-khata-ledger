@@ -1,8 +1,9 @@
-﻿using HansdeepKhataLedger.Application.Interfaces.Services;
+﻿using ClosedXML.Excel;
+using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Web.Models.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using ClosedXML.Excel;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
@@ -166,7 +167,7 @@ namespace HansdeepKhataLedger.Web.Controllers
             using var stream = new MemoryStream();
 
             workbook.SaveAs(stream);
-            var fileName = $"Customer-Outstanding-Report-{DateTime.Now:dd-MM-yyyy_HH-mm-ss}.xlsx";
+            var fileName = $"Customer-Outstanding-Report-{IndiaTime.Now:dd-MM-yyyy_HH-mm-ss}.xlsx";
             return File(
                 stream.ToArray(),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

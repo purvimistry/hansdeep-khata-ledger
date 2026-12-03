@@ -69,7 +69,7 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
 
         public async Task<decimal> GetTodaysCreditAsync()
         {
-            var today = DateTime.Today;
+            var today = IndiaTime.Today;
             var tomorrow = today.AddDays(1);
 
             return await _dbContext.LedgerEntries
@@ -81,7 +81,7 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
 
         public async Task<int> GetTodaysCreditEntriesCountAsync()
         {
-            var today = DateTime.Today;
+            var today = IndiaTime.Today;
             var tomorrow = today.AddDays(1);
 
             return await _dbContext.LedgerEntries
@@ -92,7 +92,7 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
 
         public async Task<decimal> GetTodaysCollectionAsync()
         {
-            var today = DateTime.Today;
+            var today = IndiaTime.Today;
             var tomorrow = today.AddDays(1);
 
             return await _dbContext.LedgerEntries
@@ -309,6 +309,5 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
                 .OrderByDescending(c => c.OutstandingAmount)
                 .ToListAsync();
         }
-
     }
 }

@@ -1,4 +1,5 @@
 ﻿@using System.Security.Claims
+@using HansdeepKhataLedger.Application.Common
 
 @{
     
@@ -31,8 +32,8 @@
     <div class="meta-actions-group">
 
         <div class="live-datetime">
-            <div id="liveTime" class="time-display">@DateTime.Now.ToString("hh:mm tt")</div>
-            <div id="liveDate" class="date-display">@DateTime.Now.ToString("ddd, MMM dd, yyyy")</div>
+            <div id="liveTime" class="time-display">@IndiaTime.Now.ToString("hh:mm tt")</div>
+            <div id="liveDate" class="date-display">@IndiaTime.Now.ToString("ddd, MMM dd, yyyy")</div>
         </div>
 
         <div class="user-profile-widget">
