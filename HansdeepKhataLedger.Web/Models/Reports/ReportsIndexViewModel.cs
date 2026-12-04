@@ -1,4 +1,5 @@
-﻿using HansdeepKhataLedger.Domain.Entities.Common.Reports;
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Domain.Entities.Common.Reports;
 
 namespace HansdeepKhataLedger.Web.Models.Reports
 {
@@ -17,12 +18,7 @@ namespace HansdeepKhataLedger.Web.Models.Reports
         public decimal TotalOutstanding { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+        public PagedResult<CustomerOutstandingReport> CustomerOutstandingReports { get; set; } = new();
 
-        public List<CustomerOutstandingReport> CustomerOutstandingReports { get; set; } = new();
-        // Pagination
-        public int CurrentPage { get; set; } = 1;
-        public int PageSize { get; set; } = 10;
-        public int TotalPages { get; set; }
-        public int TotalRecords { get; set; }
     }
 }

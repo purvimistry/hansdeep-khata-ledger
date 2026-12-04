@@ -1,6 +1,7 @@
 ﻿using ClosedXML.Excel;
 using HansdeepKhataLedger.Application.Common;
 using HansdeepKhataLedger.Application.Interfaces.Services;
+using HansdeepKhataLedger.Domain.Entities.Common.Reports;
 using HansdeepKhataLedger.Web.Models.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,29 +17,34 @@ namespace HansdeepKhataLedger.Web.Controllers
         {
             _ledgerService = ledgerService;
         }
-
-        public async Task<IActionResult> Index(string? searchTerm,DateTime? startDate,DateTime? endDate, int page = 1,int pageSize = 10)
+        [HttpGet]
+        public async Task<IActionResult> Index(string? searchTerm, DateTime? startDate,DateTime? endDate,int page = 1,int pageSize = 10)
         {
+            page = Math.Max(1, page);
+            pageSize = pageSize is 10 or 25 or 50 ? pageSize : 10;
+
             if (startDate.HasValue && endDate.HasValue &&
-    startDate.Value.Date > endDate.Value.Date)
+                startDate.Value.Date > endDate.Value.Date)
             {
                 ModelState.AddModelError(
                     string.Empty,
                     "Start date cannot be later than end date.");
 
-                var emptyModel = new ReportsIndexViewModel
+                return View(new ReportsIndexViewModel
                 {
                     SearchTerm = searchTerm,
                     StartDate = startDate,
-                    EndDate = endDate
-                };
-
-                return View(emptyModel);
+                    EndDate = endDate,
+                    CustomerOutstandingReports = new PagedResult<CustomerOutstandingReport>
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize
+                    }
+                });
             }
-            var customers = await _ledgerService
-                .GetCustomerOutstandingReportsAsync(searchTerm, startDate, endDate);
-            page = Math.Max(1, page);
-            pageSize = pageSize is 10 or 25 or 50 ? pageSize : 10;
+
+            var customers = await _ledgerService.GetCustomerOutstandingReportsAsync(
+                searchTerm, startDate, endDate);
 
             var totalRecords = customers.Count;
 
@@ -53,20 +59,22 @@ namespace HansdeepKhataLedger.Web.Controllers
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
+
             var model = new ReportsIndexViewModel
             {
                 SearchTerm = searchTerm,
 
-                TotalCustomers = customers.Count,
+                TotalCustomers = totalRecords,
 
                 CustomersWithDues = customers.Count(c =>
                     c.OutstandingAmount > 0),
 
                 TotalCredit = await _ledgerService.GetTotalCreditAmountAsync(
-    searchTerm, startDate, endDate),
+                    searchTerm, startDate, endDate),
 
                 TotalCollection = await _ledgerService.GetTotalPaymentAmountAsync(
-    searchTerm, startDate, endDate),
+                    searchTerm, startDate, endDate),
+
                 StartDate = startDate,
                 EndDate = endDate,
 
@@ -74,17 +82,17 @@ namespace HansdeepKhataLedger.Web.Controllers
                     .Where(c => c.OutstandingAmount > 0)
                     .Sum(c => c.OutstandingAmount),
 
-                CustomerOutstandingReports = paginatedCustomers,
-                CurrentPage = page,
-                PageSize = pageSize,
-                TotalPages = totalPages,
-                TotalRecords = totalRecords
+                CustomerOutstandingReports = new PagedResult<CustomerOutstandingReport>
+                {
+                    Items = paginatedCustomers,
+                    CurrentPage = page,
+                    PageSize = pageSize,
+                    TotalRecords = totalRecords
+                }
             };
 
             return View(model);
         }
-
-
         [HttpGet]
         public async Task<IActionResult> ExportExcel(string? searchTerm,DateTime? startDate,DateTime? endDate)
         {

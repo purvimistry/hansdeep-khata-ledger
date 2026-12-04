@@ -1,12 +1,15 @@
-﻿using HansdeepKhataLedger.Application.Interfaces.Services;
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
 using HansdeepKhataLedger.Domain.Enums;
 using HansdeepKhataLedger.Web.Models.CreditEntry;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CreditEntriesController : Controller
     {
         private readonly ICustomerService _customerService;
@@ -17,9 +20,8 @@ namespace HansdeepKhataLedger.Web.Controllers
             _customerService = customerService;
             _ledgerService = ledgerService;
         }
-
         [HttpGet]
-        public async Task<IActionResult> Index(string? searchTerm,DateTime? startDate,DateTime? endDate,int page = 1)
+        public async Task<IActionResult> Index( string? searchTerm,DateTime? startDate, DateTime? endDate,int page = 1)
         {
             const int pageSize = 10;
 
@@ -32,46 +34,52 @@ namespace HansdeepKhataLedger.Web.Controllers
                 ModelState.AddModelError(
                     string.Empty,
                     "Start date cannot be later than end date");
-            }
-            else
-            {
-                var result = await _ledgerService.GetCreditEntriesAsync(searchTerm,startDate,endDate,page,pageSize);
-                var totalCreditAmount = await _ledgerService.GetTotalCreditAmountAsync(searchTerm, startDate, endDate);
-                if (result.TotalPages > 0 && page > result.TotalPages)
+
+                return View(new CreditEntryIndexViewModel
                 {
-                    return RedirectToAction(nameof(Index), new
-                    {
-                        searchTerm,
-                        startDate,
-                        endDate,
-                        page = result.TotalPages
-                    });
-                }
-                var model = new CreditEntryIndexViewModel
-                {
-                    CreditEntries = result.Items,
                     SearchTerm = searchTerm,
                     StartDate = startDate,
                     EndDate = endDate,
+                    CreditEntries = new PagedResult<LedgerEntry>
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize
+                    }
+                });
+            }
+
+            var result = await _ledgerService.GetCreditEntriesAsync( searchTerm, startDate, endDate, page, pageSize);
+
+            var totalCreditAmount = await _ledgerService.GetTotalCreditAmountAsync( searchTerm, startDate, endDate);
+
+            if (result.TotalPages > 0 && page > result.TotalPages)
+            {
+                return RedirectToAction(nameof(Index), new
+                {
+                    searchTerm,
+                    startDate,
+                    endDate,
+                    page = result.TotalPages
+                });
+            }
+
+            var model = new CreditEntryIndexViewModel
+            {
+                CreditEntries = new PagedResult<LedgerEntry>
+                {
+                    Items = result.Items,
                     CurrentPage = result.CurrentPage,
                     PageSize = result.PageSize,
-                    TotalRecords = result.TotalRecords,
-                    TotalCreditAmount = totalCreditAmount,
-                };
-
-                return View(model);
-            }
-            return View(new CreditEntryIndexViewModel
-            {
+                    TotalRecords = result.TotalRecords
+                },
                 SearchTerm = searchTerm,
                 StartDate = startDate,
                 EndDate = endDate,
-                CurrentPage = page,
-                PageSize = pageSize
-            });
+                TotalCreditAmount = totalCreditAmount
+            };
+
+            return View(model);
         }
-
-
         [HttpGet]
         public async Task<IActionResult> Create()
         {

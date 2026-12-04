@@ -35,24 +35,27 @@ namespace HansdeepKhataLedger.Web.Controllers
                 SearchTerm = searchTerm,
                 VillageId = villageId,
                 AreaId = areaId,
-                Customers = result.Items.Select(customer => new CustomerListItemViewModel
+                Customers = new PagedResult<CustomerListItemViewModel>
                 {
-                    Id = customer.Id,
-                    FullName = customer.FullName,
-                    MobileNumber = customer.MobileNumber ?? string.Empty,
-                    VillageName = customer.Village?.Name ?? string.Empty,
-                    AreaName = customer.Area?.Name,
-                    IsActive = customer.IsActive,
-                    PendingBalance = ledgerSummaryLookup.TryGetValue(customer.Id, out var summary)
-                        ? summary.PendingBalance
-                        : 0,
-                    LastTransactionDate = ledgerSummaryLookup.TryGetValue(customer.Id, out summary)
-                        ? summary.LastTransactionDate
-                        : null
-                }).ToList(),
-                CurrentPage = result.CurrentPage,
-                TotalPages = result.TotalPages,
-                TotalRecords = result.TotalRecords
+                    Items = result.Items.Select(customer => new CustomerListItemViewModel
+                    {
+                        Id = customer.Id,
+                        FullName = customer.FullName,
+                        MobileNumber = customer.MobileNumber ?? string.Empty,
+                        VillageName = customer.Village?.Name ?? string.Empty,
+                        AreaName = customer.Area?.Name,
+                        IsActive = customer.IsActive,
+                        PendingBalance = ledgerSummaryLookup.TryGetValue(customer.Id, out var summary)
+                            ? summary.PendingBalance
+                            : 0,
+                        LastTransactionDate = ledgerSummaryLookup.TryGetValue(customer.Id, out summary)
+                            ? summary.LastTransactionDate
+                            : null
+                    }).ToList(),
+                    CurrentPage = result.CurrentPage,
+                    PageSize = result.PageSize,
+                    TotalRecords = result.TotalRecords
+                }
             };
            await LoadDropdownsAsync(villageId, areaId);
            return View(model);

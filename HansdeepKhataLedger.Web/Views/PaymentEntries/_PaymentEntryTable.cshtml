@@ -19,9 +19,9 @@
         </thead>
 
         <tbody>
-            @if (Model.PaymentEntries.Any())
+            @if (Model.PaymentEntries.Items.Any())
             {
-                foreach (var entry in Model.PaymentEntries)
+                foreach (var entry in Model.PaymentEntries.Items)
                 {
                     <tr>
                         <td>
