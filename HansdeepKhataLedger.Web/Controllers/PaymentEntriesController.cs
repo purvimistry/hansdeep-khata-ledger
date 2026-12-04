@@ -1,12 +1,15 @@
-﻿using HansdeepKhataLedger.Application.Interfaces.Services;
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
 using HansdeepKhataLedger.Domain.Enums;
 using HansdeepKhataLedger.Web.Models.PaymentEntry;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class PaymentEntriesController : Controller
     {
         private readonly ICustomerService _customerService;
@@ -19,7 +22,11 @@ namespace HansdeepKhataLedger.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? searchTerm,DateTime? startDate,DateTime? endDate,int page = 1)
+        public async Task<IActionResult> Index(
+     string? searchTerm,
+     DateTime? startDate,
+     DateTime? endDate,
+     int page = 1)
         {
             const int pageSize = 10;
 
@@ -38,14 +45,19 @@ namespace HansdeepKhataLedger.Web.Controllers
                     SearchTerm = searchTerm,
                     StartDate = startDate,
                     EndDate = endDate,
-                    CurrentPage = page,
-                    PageSize = pageSize
+                    PaymentEntries = new PagedResult<LedgerEntry>
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize
+                    }
                 });
             }
 
-            var result = await _ledgerService.GetPaymentEntriesAsync(searchTerm, startDate, endDate, page, pageSize);
+            var result = await _ledgerService.GetPaymentEntriesAsync(
+                searchTerm, startDate, endDate, page, pageSize);
 
-            var totalPaymentAmount = await _ledgerService.GetTotalPaymentAmountAsync(searchTerm, startDate, endDate);
+            var totalPaymentAmount = await _ledgerService.GetTotalPaymentAmountAsync(
+                searchTerm, startDate, endDate);
 
             if (result.TotalPages > 0 && page > result.TotalPages)
             {
@@ -60,19 +72,21 @@ namespace HansdeepKhataLedger.Web.Controllers
 
             var model = new PaymentEntryIndexViewModel
             {
-                PaymentEntries = result.Items,
+                PaymentEntries = new PagedResult<LedgerEntry>
+                {
+                    Items = result.Items,
+                    CurrentPage = result.CurrentPage,
+                    PageSize = result.PageSize,
+                    TotalRecords = result.TotalRecords
+                },
                 SearchTerm = searchTerm,
                 StartDate = startDate,
                 EndDate = endDate,
-                CurrentPage = result.CurrentPage,
-                PageSize = result.PageSize,
-                TotalRecords = result.TotalRecords,
                 TotalPaymentAmount = totalPaymentAmount
             };
 
             return View(model);
         }
-
         [HttpGet]
         public async Task<IActionResult> Create()
         {

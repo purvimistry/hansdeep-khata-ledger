@@ -17,9 +17,9 @@
             </tr>
         </thead>
         <tbody>
-            @if(Model.Customers.Any())
+            @if (Model.Customers.Items.Any())
             {
-                foreach(var customer in Model.Customers)
+                foreach(var customer in Model.Customers.Items)
                 {
                     <tr>
                         <td>
