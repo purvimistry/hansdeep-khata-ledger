@@ -112,6 +112,24 @@
                 </a>
             </div>
         </div>
+        <form asp-controller="Ledger" asp-action="Index" method="get" class="ledger-filter-form">
+            <div asp-validation-summary="ModelOnly" class="ledger-validation-error"></div>
+            <input type="hidden" name="customerId" value="@Model.CustomerId" />
+            <div class="filter-group">
+                <label for="startDate">From Date</label>
+                <input type="date" id="startDate" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="filter-group">
+                <label for="endDate">To Date</label>
+                <input type="date" id="endDate" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <button type="submit" class="ledger-filter-btn">
+                Search
+            </button>
+            <a asp-controller="Ledger" asp-action="Index" asp-route-customerId="@Model.CustomerId" class="ledger-reset-btn">
+                Reset
+            </a>
+        </form>
         @if (!Model.Entries.Any())
         {
             <div class="ledger-empty-state">
@@ -121,14 +139,30 @@
                         <path d="M9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                     </svg>
                 </div>
-                <h3>No transactions yet</h3>
-                <p>
-                    There are no ledger entries recorded for
-                    <strong>@Model.CustomerName</strong>.
-                </p>
-                <a asp-controller="Ledger" asp-action="Create" asp-route-customerId="@Model.CustomerId" class="empty-action-btn">
-                    Add First Entry
-                </a>
+                @if (Model.StartDate.HasValue || Model.EndDate.HasValue)
+                {
+                    <h3>No transactions found</h3>
+                    <p>
+                        No ledger entries were found for the selected date range
+                        for <strong>@Model.CustomerName</strong>.
+                    </p>
+
+                    <a asp-controller="Ledger" asp-action="Index" asp-route-customerId="@Model.CustomerId" class="empty-action-btn">
+                        Clear Date Filters
+                    </a>
+                }
+                else
+                {
+                    <h3>No transactions yet</h3>
+                    <p>
+                        There are no ledger entries recorded for
+                        <strong>@Model.CustomerName</strong>.
+                    </p>
+                    <a asp-controller="Ledger" asp-action="Create" asp-route-customerId="@Model.CustomerId" class="empty-action-btn">
+                        Add First Entry
+                    </a>
+                }
+               
             </div>
         }
         else

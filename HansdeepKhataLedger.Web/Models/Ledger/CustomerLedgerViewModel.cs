@@ -13,7 +13,13 @@
         public string? AreaName { get; set; }
 
         public decimal CurrentBalance { get; set; }
+        public DateTime? StartDate { get; set; }
+
+        public DateTime? EndDate { get; set; }
+
+        public decimal OpeningBalance { get; set; }
 
         public List<LedgerEntryViewModel> Entries { get; set; } = new();
+
     }
 }

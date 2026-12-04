@@ -698,6 +698,78 @@
     color: var(--text-muted);
     background: #FAFBFD;
 }
+/* LEDGER DATE FILTER */
+
+.ledger-filter-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+    .filter-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .filter-group input {
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card-bg, #fff);
+        color: var(--text);
+        font-size: 14px;
+    }
+
+.ledger-filter-btn,
+.ledger-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: .25s ease;
+}
+
+.ledger-filter-btn {
+    background: var(--primary);
+    color: #fff;
+}
+
+    .ledger-filter-btn:hover {
+        background: var(--secondary);
+    }
+
+.ledger-reset-btn {
+    background: var(--bg-secondary, #f1f5f9);
+    color: var(--text);
+}
+
+    .ledger-reset-btn:hover {
+        background: var(--border);
+    }
+.ledger-validation-error {
+    width: 100%;
+    color: #dc3545;
+    font-size: 13px;
+    font-weight: 600;
+}
 /* RESPONSIVE */
 @media (max-width: 992px) {
     .table-scroll-hint {
@@ -788,6 +860,16 @@
 
         .meta-separator {
             display: none !important;
+        }
+        .ledger-filter-form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .filter-group input,
+        .ledger-filter-btn,
+        .ledger-reset-btn {
+            width: 100%;
         }
     }
 
