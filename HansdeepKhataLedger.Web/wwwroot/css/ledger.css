@@ -1,11 +1,10 @@
 ﻿
 .ledger-page {
     width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
 }
-.ledger-page-header {
-    margin-bottom: 28px;
-}
-
 .ledger-back-link {
     display: inline-flex;
     align-items: center;
@@ -49,7 +48,6 @@
     overflow: hidden;
     box-shadow: 0 14px 35px rgba(6, 21, 58, .05);
     padding: 26px 30px;
-    margin-bottom: 24px;
 }
 .customer-summary-left {
     display: flex;
@@ -583,22 +581,20 @@
     gap: 18px;
 }
 
-.form-control {
-    width: 100%;
-    height: 46px;
-    padding: 0 14px;
+.form-control,
+.form-select {
+    height: 44px;
+    border-radius: 10px;
     border: 1px solid var(--border);
-    border-radius: 12px;
     background: #fff;
-    color: var(--text-main);
-    font-size: 14px;
-    outline: none;
+    padding: 0 14px;
     transition: .2s;
 }
 
-    .form-control:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(6, 21, 58, .06);
+    .form-control:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(245, 166, 35, .12);
     }
 
 .description-input {
@@ -731,45 +727,81 @@
         font-size: 14px;
     }
 
-.ledger-filter-btn,
-.ledger-reset-btn {
+.primary-btn,
+.secondary-btn {
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 42px;
-    padding: 0 20px;
-    border: none;
-    border-radius: 8px;
+    text-decoration: none;
     font-size: 14px;
     font-weight: 600;
-    text-decoration: none;
+    transition: .25s;
     cursor: pointer;
-    transition: .25s ease;
 }
-
-.ledger-filter-btn {
+.primary-btn {
     background: var(--primary);
     color: #fff;
+    border: none;
 }
 
-    .ledger-filter-btn:hover {
+    .primary-btn:hover {
         background: var(--secondary);
+        color: #fff;
     }
-
-.ledger-reset-btn {
-    background: var(--bg-secondary, #f1f5f9);
-    color: var(--text);
+.secondary-btn {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text-main);
 }
 
-    .ledger-reset-btn:hover {
-        background: var(--border);
+    .secondary-btn:hover {
+        border-color: var(--accent);
+        color: var(--primary);
     }
+
 .ledger-validation-error {
     width: 100%;
     color: #dc3545;
     font-size: 13px;
     font-weight: 600;
 }
+.pagination-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+}
+/* Ledger Export Button */
+
+.ledger-export-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.ledger-export-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: .25s ease;
+}
+
+    .ledger-export-btn:hover {
+        background: var(--secondary);
+        color: #fff;
+    }
+
 /* RESPONSIVE */
 @media (max-width: 992px) {
     .table-scroll-hint {
@@ -822,56 +854,69 @@
 
 @media (max-width: 576px) {
 
-        .ledger-title-section h1 {
-            font-size: 24px;
-        }
-
-        .ledger-summary-card,
-        .ledger-card {
-            border-radius: 16px;
-        }
-
-        .ledger-summary-card {
-            padding: 22px;
-        }
-
-        .ledger-card-header {
-            padding: 22px;
-        }
-
-        .customer-summary-left {
-            align-items: flex-start;
-        }
-
-        .customer-avatar {
-            width: 52px;
-            height: 52px;
-        }
-
-        .customer-summary-info h2 {
-            font-size: 18px;
-        }
-
-        .customer-meta {
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .meta-separator {
-            display: none !important;
-        }
-        .ledger-filter-form {
-            align-items: stretch;
-            flex-direction: column;
-        }
-
-        .filter-group input,
-        .ledger-filter-btn,
-        .ledger-reset-btn {
-            width: 100%;
-        }
+    .ledger-title-section h1 {
+        font-size: 24px;
     }
+
+    .ledger-summary-card,
+    .ledger-card {
+        border-radius: 16px;
+    }
+
+    .ledger-summary-card {
+        padding: 22px;
+    }
+
+    .ledger-card-header {
+        padding: 22px;
+    }
+
+    .customer-summary-left {
+        align-items: flex-start;
+    }
+
+    .customer-avatar {
+        width: 52px;
+        height: 52px;
+    }
+
+    .customer-summary-info h2 {
+        font-size: 18px;
+    }
+
+    .customer-meta {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .meta-separator {
+        display: none !important;
+    }
+    .ledger-filter-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-group input,
+    .ledger-filter-btn {
+        width: 100%;
+    }
+    .pagination-wrapper {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .ledger-export-wrapper {
+        width: 100%;
+        margin-left: 0;
+        justify-content: stretch;
+    }
+
+    .ledger-export-btn {
+        width: 100%;
+    }
+}
 
 @media (max-width: 650px) {
 

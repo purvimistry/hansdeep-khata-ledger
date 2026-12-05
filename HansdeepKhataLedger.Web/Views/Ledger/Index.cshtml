@@ -1,4 +1,5 @@
-﻿@model HansdeepKhataLedger.Web.Models.Ledger.CustomerLedgerViewModel
+﻿@using HansdeepKhataLedger.Domain.Enums
+@model HansdeepKhataLedger.Web.Models.Ledger.CustomerLedgerViewModel
 @{
     ViewData["Title"] = "Customer Ledger";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
@@ -117,20 +118,48 @@
             <input type="hidden" name="customerId" value="@Model.CustomerId" />
             <div class="filter-group">
                 <label for="startDate">From Date</label>
-                <input type="date" id="startDate" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" />
+                <input type="date" id="startDate" class="form-control" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="filter-group">
                 <label for="endDate">To Date</label>
-                <input type="date" id="endDate" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" />
+                <input type="date" id="endDate" class="form-control" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" />
             </div>
-            <button type="submit" class="ledger-filter-btn">
+            <div class="filter-group">
+                <label for="entryType">Transaction Type</label>
+                <select id="entryType" name="entryType" class="form-control">
+                    <option value="">All Transactions</option>
+
+                    <option value="Borrow"
+                            selected="@(Model.EntryType == LedgerEntryType.Borrow)">
+                        Borrow
+                    </option>
+
+                    <option value="Payment"
+                            selected="@(Model.EntryType == LedgerEntryType.Payment)">
+                        Payment
+                    </option>
+                </select>
+            </div>
+            <button type="submit" class="primary-btn">
                 Search
             </button>
-            <a asp-controller="Ledger" asp-action="Index" asp-route-customerId="@Model.CustomerId" class="ledger-reset-btn">
+            <a asp-controller="Ledger" asp-action="Index" asp-route-customerId="@Model.CustomerId" class="secondary-btn">
                 Reset
             </a>
+            <div class="ledger-export-wrapper">
+                <a asp-controller="Ledger"
+                   asp-action="ExportToExcel"
+                   asp-route-customerId="@Model.CustomerId"
+                   asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                   asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                   asp-route-entryType="@Model.EntryType"
+                   class="ledger-export-btn">
+                    <span>↓</span>
+                    Export to Excel
+                </a>
+            </div>
         </form>
-        @if (!Model.Entries.Any())
+        @if (!Model.Entries.Items.Any())
         {
             <div class="ledger-empty-state">
                 <div class="empty-icon">
@@ -182,7 +211,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var entry in Model.Entries)
+                        @foreach (var entry in Model.Entries.Items)
                         {
                             <tr>
                                 <td class="date-cell">
@@ -247,4 +276,40 @@
             </div>
         }
     </div>
+    @if (Model.Entries.TotalPages > 1)
+    {
+        <div class="pagination-wrapper">
+
+            @if (Model.Entries.CurrentPage > 1)
+            {
+                <a asp-controller="Ledger"
+                   asp-action="Index"
+                   asp-route-customerId="@Model.CustomerId"
+                   asp-route-page="@(Model.Entries.CurrentPage - 1)"
+                   asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                   asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                   asp-route-entryType="@Model.EntryType">
+                    Previous
+                </a>
+            }
+
+            <span>
+                Page @Model.Entries.CurrentPage of @Model.Entries.TotalPages
+            </span>
+
+            @if (Model.Entries.CurrentPage < Model.Entries.TotalPages)
+            {
+                <a asp-controller="Ledger"
+                   asp-action="Index"
+                   asp-route-customerId="@Model.CustomerId"
+                   asp-route-page="@(Model.Entries.CurrentPage + 1)"
+                   asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                   asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                   asp-route-entryType="@Model.EntryType">
+                    Next
+                </a>
+            }
+
+        </div>
+    }
 </div>

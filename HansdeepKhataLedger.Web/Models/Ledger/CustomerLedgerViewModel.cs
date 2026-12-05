@@ -1,4 +1,7 @@
-﻿namespace HansdeepKhataLedger.Web.Models.Ledger
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Domain.Enums;
+
+namespace HansdeepKhataLedger.Web.Models.Ledger
 {
     public class CustomerLedgerViewModel
     {
@@ -19,7 +22,8 @@
 
         public decimal OpeningBalance { get; set; }
 
-        public List<LedgerEntryViewModel> Entries { get; set; } = new();
+        public PagedResult<LedgerEntryViewModel> Entries { get; set; } = new();
+        public LedgerEntryType? EntryType { get; set; }
 
     }
 }

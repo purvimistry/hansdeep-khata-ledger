@@ -1,4 +1,5 @@
-﻿using HansdeepKhataLedger.Application.Common;
+﻿using ClosedXML.Excel;
+using HansdeepKhataLedger.Application.Common;
 using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
 using HansdeepKhataLedger.Domain.Enums;
@@ -21,8 +22,12 @@ namespace HansdeepKhataLedger.Web.Controllers
             _customerService = customerService;
         }
         [HttpGet]
-        public async Task<IActionResult> Index(int customerId, DateTime? startDate,DateTime? endDate)
+        public async Task<IActionResult> Index( int customerId, DateTime? startDate, DateTime? endDate, LedgerEntryType? entryType, int page = 1)
         {
+            const int pageSize = 10;
+
+            page = Math.Max(1, page);
+
             var customer = await _customerService.GetCustomerByIdAsync(customerId);
 
             if (customer == null)
@@ -49,7 +54,7 @@ namespace HansdeepKhataLedger.Web.Controllers
                     string.Empty,
                     "Start date cannot be later than end date.");
 
-                var invalidModel = new CustomerLedgerViewModel
+                return View(new CustomerLedgerViewModel
                 {
                     CustomerId = customer.Id,
                     CustomerName = customer.FullName,
@@ -59,10 +64,13 @@ namespace HansdeepKhataLedger.Web.Controllers
                     CurrentBalance = currentBalance,
                     StartDate = startDate,
                     EndDate = endDate,
-                    Entries = new List<LedgerEntryViewModel>()
-                };
-
-                return View(invalidModel);
+                    EntryType = entryType,
+                    Entries = new PagedResult<LedgerEntryViewModel>
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize
+                    }
+                });
             }
 
             // Calculate balance before the selected start date.
@@ -88,9 +96,10 @@ namespace HansdeepKhataLedger.Web.Controllers
                     e.EntryDate.Date < endDate.Value.Date.AddDays(1));
             }
 
+            // Calculate running balances using ALL transactions in the date range.
             var runningBalance = openingBalance;
 
-            var entryViewModels = filteredEntries.Select(entry =>
+            var allEntryViewModels = filteredEntries.Select(entry =>
             {
                 if (entry.EntryType == LedgerEntryType.Borrow)
                     runningBalance += entry.Amount;
@@ -108,6 +117,28 @@ namespace HansdeepKhataLedger.Web.Controllers
                 };
             }).ToList();
 
+            // Apply transaction type filter only after calculating running balances.
+            var entryViewModels = entryType.HasValue
+                ? allEntryViewModels
+                    .Where(e => e.EntryType == entryType.Value)
+                    .ToList()
+                : allEntryViewModels;
+
+            // Apply pagination after calculating running balances.
+            var totalRecords = entryViewModels.Count;
+
+            var totalPages = (int)Math.Ceiling(
+                totalRecords / (double)pageSize);
+
+            page = totalPages > 0
+                ? Math.Min(page, totalPages)
+                : 1;
+
+            var paginatedEntries = entryViewModels
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
             var model = new CustomerLedgerViewModel
             {
                 CustomerId = customer.Id,
@@ -119,7 +150,16 @@ namespace HansdeepKhataLedger.Web.Controllers
                 StartDate = startDate,
                 EndDate = endDate,
                 OpeningBalance = openingBalance,
-                Entries = entryViewModels
+                EntryType = entryType,
+
+
+                Entries = new PagedResult<LedgerEntryViewModel>
+                {
+                    Items = paginatedEntries,
+                    CurrentPage = page,
+                    PageSize = pageSize,
+                    TotalRecords = totalRecords
+                }
             };
 
             return View(model);
@@ -168,5 +208,155 @@ namespace HansdeepKhataLedger.Web.Controllers
                 nameof(Index),
                 new { customerId = model.CustomerId });
         }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportToExcel(int customerId, DateTime? startDate, DateTime? endDate, LedgerEntryType? entryType)
+        {
+            var customer = await _customerService.GetCustomerByIdAsync(customerId);
+
+            if (customer == null)
+                return NotFound();
+
+            if (startDate.HasValue && endDate.HasValue &&
+                startDate.Value.Date > endDate.Value.Date)
+            {
+                return RedirectToAction(nameof(Index), new
+                {
+                    customerId,
+                    startDate,
+                    endDate,
+                    entryType
+                });
+            }
+
+            var entries = await _ledgerService.GetCustomerLedgerAsync(customerId);
+
+            var orderedEntries = entries
+                .OrderBy(e => e.EntryDate)
+                .ThenBy(e => e.Id)
+                .ToList();
+
+            // Calculate opening balance.
+            var openingBalance = startDate.HasValue
+                ? orderedEntries
+                    .Where(e => e.EntryDate.Date < startDate.Value.Date)
+                    .Sum(e => e.EntryType == LedgerEntryType.Borrow
+                        ? e.Amount
+                        : -e.Amount)
+                : 0m;
+
+            // Apply date filters.
+            var filteredEntries = orderedEntries.AsEnumerable();
+
+            if (startDate.HasValue)
+            {
+                filteredEntries = filteredEntries.Where(e =>
+                    e.EntryDate.Date >= startDate.Value.Date);
+            }
+
+            if (endDate.HasValue)
+            {
+                filteredEntries = filteredEntries.Where(e =>
+                    e.EntryDate.Date < endDate.Value.Date.AddDays(1));
+            }
+
+            // Calculate running balances using all transactions.
+            var runningBalance = openingBalance;
+
+            var allEntries = filteredEntries.Select(entry =>
+            {
+                if (entry.EntryType == LedgerEntryType.Borrow)
+                    runningBalance += entry.Amount;
+                else if (entry.EntryType == LedgerEntryType.Payment)
+                    runningBalance -= entry.Amount;
+
+                return new LedgerEntryViewModel
+                {
+                    Id = entry.Id,
+                    EntryDate = entry.EntryDate,
+                    EntryType = entry.EntryType,
+                    Amount = entry.Amount,
+                    Description = entry.Description,
+                    RunningBalance = runningBalance
+                };
+            }).ToList();
+
+            // Apply transaction type filter.
+            var exportEntries = entryType.HasValue
+                ? allEntries.Where(e => e.EntryType == entryType.Value).ToList()
+                : allEntries;
+
+            using var workbook = new XLWorkbook();
+
+            var worksheet = workbook.Worksheets.Add("Customer Ledger");
+
+            // Title
+            worksheet.Cell("A1").Value = "CUSTOMER LEDGER";
+            worksheet.Range("A1:G1").Merge();
+
+            worksheet.Cell("A2").Value = "Customer Name";
+            worksheet.Cell("B2").Value = customer.FullName;
+
+            worksheet.Cell("A3").Value = "Mobile Number";
+            worksheet.Cell("B3").Value = customer.MobileNumber;
+
+            worksheet.Cell("A4").Value = "Current Balance";
+            worksheet.Cell("B4").Value = orderedEntries.Sum(e =>
+                e.EntryType == LedgerEntryType.Borrow
+                    ? e.Amount
+                    : -e.Amount);
+
+            worksheet.Cell("A6").Value = "Date";
+            worksheet.Cell("B6").Value = "Transaction Type";
+            worksheet.Cell("C6").Value = "Borrow";
+            worksheet.Cell("D6").Value = "Payment";
+            worksheet.Cell("E6").Value = "Description";
+            worksheet.Cell("F6").Value = "Running Balance";
+
+            var row = 7;
+
+            foreach (var entry in exportEntries)
+            {
+                worksheet.Cell(row, 1).Value = entry.EntryDate;
+                worksheet.Cell(row, 2).Value = entry.EntryType.ToString();
+
+                if (entry.EntryType == LedgerEntryType.Borrow)
+                    worksheet.Cell(row, 3).Value = entry.Amount;
+                else
+                    worksheet.Cell(row, 4).Value = entry.Amount;
+
+                worksheet.Cell(row, 5).Value = entry.Description;
+                worksheet.Cell(row, 6).Value = entry.RunningBalance;
+
+                row++;
+            }
+
+            // Format worksheet.
+            worksheet.Range("A1:G1").Style.Font.Bold = true;
+            worksheet.Range("A6:F6").Style.Font.Bold = true;
+            worksheet.Range("A6:F6").Style.Fill.BackgroundColor =
+                XLColor.LightGray;
+
+            worksheet.Column(1).Style.DateFormat.Format = "dd-MM-yyyy HH:mm";
+            worksheet.Column(3).Style.NumberFormat.Format = "#,##0.00";
+            worksheet.Column(4).Style.NumberFormat.Format = "#,##0.00";
+            worksheet.Column(6).Style.NumberFormat.Format = "#,##0.00";
+
+            worksheet.Columns().AdjustToContents();
+
+            using var stream = new MemoryStream();
+
+            workbook.SaveAs(stream);
+
+            var safeCustomerName = string.Join("_",
+                customer.FullName.Split(Path.GetInvalidFileNameChars()));
+
+            var fileName = $"CustomerLedger_{safeCustomerName}_{IndiaTime.Now:dd-MM-yyyy_HH-mm-ss}.xlsx";
+            return File(
+                stream.ToArray(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                fileName);
+        }
+
     }
 }
