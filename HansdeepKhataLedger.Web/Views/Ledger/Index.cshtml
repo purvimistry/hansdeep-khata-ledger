@@ -208,6 +208,7 @@
                             <th class="amount-column">Borrow</th>
                             <th class="amount-column">Payment</th>
                             <th class="amount-column">Balance</th>
+                            <th class="actions-column">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -254,7 +255,7 @@
                                         ₹@entry.Amount.ToString("N2")
                                     </td>
                                 }
-                                     <td class="amount-column balance-cell">
+                                <td class="amount-column balance-cell">
 
                                      @if (entry.RunningBalance > 0)
                                     {
@@ -268,6 +269,39 @@
                                     {
                                         <span>Settled</span>
                                     }
+                                </td>
+                                <td class="actions-column">
+                                    <details class="entry-actions">
+                                        <summary class="entry-actions-trigger" title="More actions">
+                                            <span></span>
+                                            <span></span>
+                                            <span></span>
+                                        </summary>
+
+                                        <div class="entry-actions-menu">
+                                            <a asp-controller="Ledger"
+                                               asp-action="Edit"
+                                               asp-route-id="@entry.Id"
+                                               class="entry-menu-item edit-item">
+                                                Edit
+                                            </a>
+
+                                            <div class="menu-divider"></div>
+
+                                            <form asp-controller="Ledger"
+                                                  asp-action="Delete"
+                                                  asp-route-id="@entry.Id"
+                                                  method="post"
+                                                  onsubmit="return confirm('Are you sure you want to delete this transaction?');">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit" class="entry-menu-item delete-item">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </details>
                                 </td>
                             </tr>
                         }
@@ -313,3 +347,16 @@
         </div>
     }
 </div>
+@section Scripts {
+    <script>
+        document.addEventListener("click", function (event) {
+            const clickedMenu = event.target.closest(".entry-actions");
+
+            document.querySelectorAll(".entry-actions[open]").forEach(menu => {
+                if (menu !== clickedMenu) {
+                    menu.removeAttribute("open");
+                }
+            });
+        });
+    </script>
+}

@@ -136,10 +136,9 @@ namespace HansdeepKhataLedger.Web.Controllers
 
         private async Task LoadCustomersAsync(PaymentEntryViewModel model)
         {
-            var result = await _customerService.GetAllCustomersAsync(null, null, null, 1, 1000);
+            var customers = await _customerService.GetActiveCustomersAsync();
 
-            model.Customers = result.Items
-                .Where(c => c.IsActive)
+            model.Customers = customers
                 .Select(c =>
                 {
                     var location = string.Join(", ",

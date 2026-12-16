@@ -65,7 +65,15 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
                 TotalRecords = totalRecords
             };
         }
-
+        public async Task<List<Customer>> GetActiveCustomersAsync()
+        {
+            return await _dbContext.Customers
+                .Include(c => c.Village)
+                .Include(c => c.Area)
+                .Where(c => !c.IsDeleted && c.IsActive)
+                .OrderBy(c => c.FullName)
+                .ToListAsync();
+        }
         public async Task<Customer?> GetByIdAsync(int id)
         {
             return await _dbContext.Customers
@@ -83,6 +91,7 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
         public async Task<bool> MobileNumberExistsAsync(string mobileNumber, int? excludeCustomerId = null)
         {
             return await _dbContext.Customers.AnyAsync(c =>
+                !c.IsDeleted &&
                 c.MobileNumber == mobileNumber &&
                 (!excludeCustomerId.HasValue || c.Id != excludeCustomerId.Value));
         }

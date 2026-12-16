@@ -1,6 +1,8 @@
+using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Infrastructure;
 using HansdeepKhataLedger.Infrastructure.Persistence;
 using HansdeepKhataLedger.Infrastructure.Persistence.Seed;
+using HansdeepKhataLedger.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,14 +16,21 @@ builder.Services.AddAuthentication(
     {
         options.LoginPath = "/Auth/Login";
         options.AccessDeniedPath = "/Auth/Login";
+
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
+
+        options.Cookie.Name = "HansdeepKhataLedger.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.IsEssential = true;
-        options.Cookie.Name = "HansdeepKhataLedger.Auth";
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
     });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())

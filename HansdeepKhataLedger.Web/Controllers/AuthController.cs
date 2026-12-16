@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using HansdeepKhataLedger.Application.Interfaces.Services;
+using HansdeepKhataLedger.Web.Models.Auth;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using HansdeepKhataLedger.Application.Interfaces.Services;
-using HansdeepKhataLedger.Web.Models.Auth;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
@@ -63,6 +64,7 @@ namespace HansdeepKhataLedger.Web.Controllers
             return RedirectToAction("Index", "Dashboard");
         }
         [HttpPost]
+        [Authorize]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {

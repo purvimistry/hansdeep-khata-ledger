@@ -3,8 +3,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HansdeepKhataLedger.Web.Models.Ledger
 {
-    public class LedgerEntryCreateViewModel
+    public class LedgerEntryFormViewModel
     {
+        public int Id { get; set; }
         public int CustomerId { get; set; }
 
         [Required]

@@ -1,4 +1,5 @@
-﻿using HansdeepKhataLedger.Application.Common;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
+using HansdeepKhataLedger.Application.Common;
 using HansdeepKhataLedger.Application.Interfaces.Repositories;
 using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
@@ -10,14 +11,16 @@ using System.Threading.Tasks;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class CustomerController : BaseController
     {
         private readonly ICustomerService _customerService;
+        private readonly ILogger<CustomerController> _logger;
 
-        public CustomerController(ICustomerService customerService)
+        public CustomerController(ICustomerService customerService, ILogger<CustomerController> logger)
         {
             _customerService = customerService;
+            _logger = logger;
         }
 
         public async Task<IActionResult> Index(string? searchTerm, int? villageId, int? areaId, int page = 1)
@@ -125,7 +128,12 @@ namespace HansdeepKhataLedger.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(CustomerFormViewModel model)
         {
-            if(!ModelState.IsValid)
+            var existingCustomer = await _customerService.GetCustomerByIdAsync(model.Id);
+
+            if (existingCustomer == null)
+                return NotFound();
+
+            if (!ModelState.IsValid)
             {
                 await LoadDropdownsAsync(model.VillageId, model.AreaId);
                 return View(model);
@@ -147,7 +155,7 @@ namespace HansdeepKhataLedger.Web.Controllers
                 VillageId = model.VillageId,
                 AreaId = model.AreaId,
                 Notes = model.Notes,
-                IsActive = true
+                IsActive = existingCustomer.IsActive
             };
             await _customerService.UpdateCustomerAsync(customer, CurrentUserId);
             TempData["Success"] = "Customer updated successfully";
@@ -191,14 +199,16 @@ namespace HansdeepKhataLedger.Web.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error while creating village.");
                 return BadRequest(new
                 {
                     success = false,
-                    message = ex.Message
+                    message = "Unable to create village. Please try again."
                 });
             }
         }
-
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateArea(string name, int villageId)
         {
             try
@@ -223,10 +233,11 @@ namespace HansdeepKhataLedger.Web.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error while creating area.");
                 return BadRequest(new
                 {
                     success = false,
-                    message = ex.Message
+                    message = "Unable to create area. Please try again."
                 });
             }
         }

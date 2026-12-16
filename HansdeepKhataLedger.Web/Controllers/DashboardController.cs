@@ -2,8 +2,6 @@
 using HansdeepKhataLedger.Web.Models.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
 namespace HansdeepKhataLedger.Web.Controllers
 {
     [Authorize(Roles = "Admin")]

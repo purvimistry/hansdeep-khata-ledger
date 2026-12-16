@@ -13,6 +13,8 @@ namespace HansdeepKhataLedger.Application.Interfaces.Repositories
     {
         Task<List<LedgerEntry>> GetByCustomerIdAsync(int customerId);
         Task AddAsync(LedgerEntry ledgerEntry);
+        Task<LedgerEntry?> GetByIdAsync(int id);
+        Task UpdateAsync(LedgerEntry ledgerEntry);
         Task<List<CustomerLedgerSummary>> GetCustomerLedgerSummariesAsync(
     List<int> customerIds);
         Task<decimal> GetTotalPendingAmountAsync();

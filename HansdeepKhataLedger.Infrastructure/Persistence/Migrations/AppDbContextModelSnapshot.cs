@@ -102,7 +102,7 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MobileNumber")
                         .IsUnique()
-                        .HasFilter("[IsActive] = 1");
+                        .HasFilter("[IsDeleted] = 0 AND [MobileNumber] IS NOT NULL");
 
                     b.HasIndex("VillageId");
 

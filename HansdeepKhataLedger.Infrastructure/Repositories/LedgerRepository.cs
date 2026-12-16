@@ -23,13 +23,24 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
         public async Task<List<LedgerEntry>> GetByCustomerIdAsync(int customerId)
         {
             return await _dbContext.LedgerEntries
-                .Where(l => l.CustomerId == customerId)
-                .OrderBy(l => l.EntryDate)
-                .ToListAsync();
+                    .Where(l => l.CustomerId == customerId)
+                    .OrderBy(l => l.EntryDate)
+                    .ThenBy(l => l.Id)
+                    .ToListAsync();
         }
         public async Task AddAsync(LedgerEntry ledgerEntry)
         {
             await _dbContext.LedgerEntries.AddAsync(ledgerEntry);
+        }
+        public async Task<LedgerEntry?> GetByIdAsync(int id)
+        {
+            return await _dbContext.LedgerEntries
+                .FirstOrDefaultAsync(l => l.Id == id);
+        }
+
+        public async Task UpdateAsync(LedgerEntry ledgerEntry)
+        {
+            _dbContext.LedgerEntries.Update(ledgerEntry);
         }
         public async Task<List<CustomerLedgerSummary>> GetCustomerLedgerSummariesAsync(
     List<int> customerIds)

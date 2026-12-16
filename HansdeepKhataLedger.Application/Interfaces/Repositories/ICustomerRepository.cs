@@ -11,6 +11,7 @@ namespace HansdeepKhataLedger.Application.Interfaces.Repositories
     public interface ICustomerRepository
     {
         Task<PagedResult<Customer>> GetAllAsync(string? searchTerm, int? villageId, int? areaId, int page, int pageSize);
+        Task<List<Customer>> GetActiveCustomersAsync();
         Task<Customer?> GetByIdAsync(int id);
         Task AddAsync(Customer customer);
         void Update(Customer customer);

@@ -1,6 +1,11 @@
-﻿@model HansdeepKhataLedger.Web.Models.Ledger.LedgerEntryCreateViewModel
+﻿@model HansdeepKhataLedger.Web.Models.Ledger.LedgerEntryFormViewModel
 @{
-    ViewData["Title"] = "Add Ledger Entry";
+    bool isEdit = Model.Id > 0;
+
+    ViewData["Title"] = isEdit
+        ? "Edit Ledger Entry"
+        : "Add Ledger Entry";
+
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
 }
 @section Styles {
@@ -15,9 +20,9 @@
             Back to Ledger
         </a>
         <div class="ledger-title-section">
-            <h1>Add Ledger Entry</h1>
+            <h1>@(isEdit ? "Edit Ledger Entry" : "Add Ledger Entry")</h1>
             <p>
-                Record a new transaction for
+                @(isEdit ? "Update transaction for" : "Record a new transaction for")
                 <strong>@ViewBag.CustomerName</strong>
             </p>
         </div>
@@ -35,9 +40,10 @@
             </div>
         </div>
 
-        <form asp-action="Create" method="post" class="ledger-entry-form">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" class="ledger-entry-form">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="CustomerId" />
+            <input type="hidden" asp-for="Id" />
             <!-- ENTRY TYPE -->
             <div class="form-group">
                 <label class="form-label">
@@ -129,7 +135,7 @@
                               stroke-linecap="round"
                               stroke-linejoin="round" />
                     </svg>
-                    Save Entry
+                    @(isEdit ? "Update Entry" : "Save Entry")
                 </button>
             </div>
         </form>

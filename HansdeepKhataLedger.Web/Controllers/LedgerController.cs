@@ -6,11 +6,10 @@ using HansdeepKhataLedger.Domain.Enums;
 using HansdeepKhataLedger.Web.Models.Ledger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class LedgerController : Controller
     {
         private readonly ILedgerService _ledgerService;
@@ -171,7 +170,7 @@ namespace HansdeepKhataLedger.Web.Controllers
             if(customer == null)
                 return NotFound();
 
-            var model = new LedgerEntryCreateViewModel
+            var model = new LedgerEntryFormViewModel
             {
                 CustomerId = customerId,
                 EntryDate = IndiaTime.Now
@@ -180,15 +179,16 @@ namespace HansdeepKhataLedger.Web.Controllers
             return View(model);
         }
         [HttpPost]
-        public async Task<IActionResult> Create(LedgerEntryCreateViewModel model)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(LedgerEntryFormViewModel model)
         {
-            if(!ModelState.IsValid)
+            var customer = await _customerService.GetCustomerByIdAsync(model.CustomerId);
+            if (customer == null || !customer.IsActive)
             {
-                var customer = await _customerService.GetCustomerByIdAsync(model.CustomerId);
-                if(customer == null)
-                {
-                    return NotFound();
-                }
+                return NotFound();
+            }
+            if (!ModelState.IsValid)
+            {
                 ViewBag.CustomerName = customer.FullName;
                 return View(model);
             }
@@ -210,8 +210,101 @@ namespace HansdeepKhataLedger.Web.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var entry = await _ledgerService.GetLedgerEntryByIdAsync(id);
+
+            if (entry == null)
+                return NotFound();
+
+            var customer = await _customerService.GetCustomerByIdAsync(entry.CustomerId);
+
+            if (customer == null)
+                return NotFound();
+
+            var model = new LedgerEntryFormViewModel
+            {
+                Id = entry.Id,
+                CustomerId = entry.CustomerId,
+                EntryType = entry.EntryType,
+                Amount = entry.Amount,
+                EntryDate = entry.EntryDate,
+                Description = entry.Description
+            };
+
+            ViewBag.CustomerName = customer.FullName;
+
+            return View("Create", model);
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(LedgerEntryFormViewModel model)
+        {
+            var existingEntry = await _ledgerService.GetLedgerEntryByIdAsync(model.Id);
+
+            if (existingEntry == null)
+                return NotFound();
+
+            var customer = await _customerService.GetCustomerByIdAsync(existingEntry.CustomerId);
+
+            if (customer == null)
+                return NotFound();
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.CustomerName = customer.FullName;
+                model.CustomerId = existingEntry.CustomerId;
+
+                return View("Create", model);
+            }
+
+            var updatedEntry = new LedgerEntry
+            {
+                Id = existingEntry.Id,
+                CustomerId = existingEntry.CustomerId,
+                EntryType = model.EntryType,
+                Amount = model.Amount,
+                EntryDate = model.EntryDate,
+                Description = model.Description
+            };
+
+            await _ledgerService.UpdateLedgerEntryAsync(updatedEntry);
+
+            TempData["Success"] = "Transaction updated successfully.";
+
+            return RedirectToAction(nameof(Index), new
+            {
+                customerId = existingEntry.CustomerId
+            });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var entry = await _ledgerService.GetLedgerEntryByIdAsync(id);
+
+            if (entry == null)
+                return NotFound();
+
+            var customerId = entry.CustomerId;
+
+            await _ledgerService.DeleteLedgerEntryAsync(id);
+
+            TempData["Success"] = "Transaction deleted successfully.";
+
+            return RedirectToAction(nameof(Index), new
+            {
+                customerId
+            });
+        }
+
+        [HttpGet]
         public async Task<IActionResult> ExportToExcel(int customerId, DateTime? startDate, DateTime? endDate, LedgerEntryType? entryType)
         {
+            if (entryType.HasValue && !Enum.IsDefined(typeof(LedgerEntryType), entryType.Value))
+            {
+                return BadRequest();
+            }
             var customer = await _customerService.GetCustomerByIdAsync(customerId);
 
             if (customer == null)
@@ -292,7 +385,7 @@ namespace HansdeepKhataLedger.Web.Controllers
 
             // Title
             worksheet.Cell("A1").Value = "CUSTOMER LEDGER";
-            worksheet.Range("A1:G1").Merge();
+            worksheet.Range("A1:F1").Merge();
 
             worksheet.Cell("A2").Value = "Customer Name";
             worksheet.Cell("B2").Value = customer.FullName;
@@ -332,7 +425,7 @@ namespace HansdeepKhataLedger.Web.Controllers
             }
 
             // Format worksheet.
-            worksheet.Range("A1:G1").Style.Font.Bold = true;
+            worksheet.Range("A1:F1").Style.Font.Bold = true;
             worksheet.Range("A6:F6").Style.Font.Bold = true;
             worksheet.Range("A6:F6").Style.Fill.BackgroundColor =
                 XLColor.LightGray;

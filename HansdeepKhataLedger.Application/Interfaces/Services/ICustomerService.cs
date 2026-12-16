@@ -11,6 +11,7 @@ namespace HansdeepKhataLedger.Application.Interfaces.Services
     public interface ICustomerService
     {
         Task<PagedResult<Customer>> GetAllCustomersAsync(string? searchTerm, int? villageId, int? areaId, int page, int pageSize);
+        Task<List<Customer>> GetActiveCustomersAsync();
         Task<Customer?> GetCustomerByIdAsync(int id);
         Task AddCustomerAsync(Customer customer, int userId);
         Task UpdateCustomerAsync(Customer customer, int userId);

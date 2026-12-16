@@ -1,4 +1,5 @@
-﻿using HansdeepKhataLedger.Domain.Entities;
+﻿using HansdeepKhataLedger.Application.Common;
+using HansdeepKhataLedger.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -49,7 +50,7 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Seed
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
                 IsActive = true,
                 RoleId = adminRole.Id,
-                CreatedOn = DateTime.UtcNow,
+                CreatedOn = IndiaTime.Now,
             };
             dbContext.Users.Add(admin);
             await dbContext.SaveChangesAsync();

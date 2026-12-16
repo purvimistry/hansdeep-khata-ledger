@@ -45,8 +45,8 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(x => x.MobileNumber)
-                .IsUnique()
-                .HasFilter("[IsActive] = 1");
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0 AND [MobileNumber] IS NOT NULL");
         }
     }
 }

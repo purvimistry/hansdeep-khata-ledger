@@ -30,8 +30,47 @@ namespace HansdeepKhataLedger.Infrastructure.Services
 
         public async Task AddCustomerAsync(Customer customer,  int userId)
         {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            if (string.IsNullOrWhiteSpace(customer.FullName))
+                throw new ArgumentException("Customer name is required.");
+
+            if (customer.FullName.Trim().Length > 100)
+                throw new ArgumentException("Customer name cannot exceed 100 characters.");
+
+            if (customer.MobileNumber?.Length > 15)
+                throw new ArgumentException("Mobile number cannot exceed 15 characters.");
+
+            if (customer.AlternateMobileNumber?.Length > 15)
+                throw new ArgumentException("Alternate mobile number cannot exceed 15 characters.");
+
+            if (customer.Notes?.Length > 100)
+                throw new ArgumentException("Notes cannot exceed 100 characters.");
+
+            if (!string.IsNullOrWhiteSpace(customer.MobileNumber))
+            {
+                var mobileExists = await _customerRepository
+                    .MobileNumberExistsAsync(customer.MobileNumber);
+
+                if (mobileExists)
+                    throw new ArgumentException("Mobile number already exists.");
+            }
+            var village = await _villageRepository.GetByIdAsync(customer.VillageId);
+
+            if (village == null)
+                throw new ArgumentException("Selected village does not exist.");
+
+            if (customer.AreaId.HasValue)
+            {
+                var area = await _areaRepository.GetByIdAsync(customer.AreaId.Value);
+
+                if (area == null || area.VillageId != customer.VillageId)
+                    throw new ArgumentException("Selected area does not belong to the selected village.");
+            }
+
             customer.CreatedByUserId = userId;
-            customer.CreatedAt = DateTime.UtcNow;
+            customer.CreatedAt = IndiaTime.Now;
              await _customerRepository.AddAsync(customer);    
             await _dbContext.SaveChangesAsync();    
         }
@@ -40,7 +79,10 @@ namespace HansdeepKhataLedger.Infrastructure.Services
         {
             return await _customerRepository.GetAllAsync(searchTerm,villageId,areaId,page,pageSize);
         }
-
+        public async Task<List<Customer>> GetActiveCustomersAsync()
+        {
+            return await _customerRepository.GetActiveCustomersAsync();
+        }
         public async Task<Customer?> GetCustomerByIdAsync(int id)
         {
             return await _customerRepository.GetByIdAsync(id);
@@ -53,6 +95,43 @@ namespace HansdeepKhataLedger.Infrastructure.Services
             if (existingCustomer == null)
                 throw new Exception("Customer not found");
 
+            if (string.IsNullOrWhiteSpace(customer.FullName))
+                throw new ArgumentException("Customer name is required.");
+
+            if (customer.FullName.Trim().Length > 100)
+                throw new ArgumentException("Customer name cannot exceed 100 characters.");
+
+            if (customer.MobileNumber?.Length > 15)
+                throw new ArgumentException("Mobile number cannot exceed 15 characters.");
+
+            if (customer.AlternateMobileNumber?.Length > 15)
+                throw new ArgumentException("Alternate mobile number cannot exceed 15 characters.");
+
+            if (customer.Notes?.Length > 100)
+                throw new ArgumentException("Notes cannot exceed 100 characters.");
+
+            if (!string.IsNullOrWhiteSpace(customer.MobileNumber))
+            {
+                var mobileExists = await _customerRepository
+                    .MobileNumberExistsAsync(customer.MobileNumber, customer.Id);
+
+                if (mobileExists)
+                    throw new ArgumentException("Mobile number already exists.");
+            }
+
+            var village = await _villageRepository.GetByIdAsync(customer.VillageId);
+
+            if (village == null)
+                throw new ArgumentException("Selected village does not exist.");
+
+            if (customer.AreaId.HasValue)
+            {
+                var area = await _areaRepository.GetByIdAsync(customer.AreaId.Value);
+
+                if (area == null || area.VillageId != customer.VillageId)
+                    throw new ArgumentException("Selected area does not belong to the selected village.");
+            }
+
             existingCustomer.FullName = customer.FullName;
             existingCustomer.MobileNumber = customer.MobileNumber;
             existingCustomer.AlternateMobileNumber = customer.AlternateMobileNumber;
@@ -61,7 +140,7 @@ namespace HansdeepKhataLedger.Infrastructure.Services
             existingCustomer.Notes = customer.Notes;
             existingCustomer.IsActive = customer.IsActive;
 
-            existingCustomer.UpdatedAt = DateTime.UtcNow;
+            existingCustomer.UpdatedAt = IndiaTime.Now;
             existingCustomer.UpdatedByUserId = userId;
             await _dbContext.SaveChangesAsync();
         }

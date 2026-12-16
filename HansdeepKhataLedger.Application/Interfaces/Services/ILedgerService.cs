@@ -13,6 +13,9 @@ namespace HansdeepKhataLedger.Application.Interfaces.Services
     {
         Task<List<LedgerEntry>> GetCustomerLedgerAsync(int customerId);
         Task AddLedgerEntryAsync(LedgerEntry ledgerEntry);
+        Task<LedgerEntry?> GetLedgerEntryByIdAsync(int id);
+        Task UpdateLedgerEntryAsync(LedgerEntry ledgerEntry);
+        Task DeleteLedgerEntryAsync(int id);
         Task<PagedResult<LedgerEntry>> GetCreditEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize);
         Task<decimal> GetTotalCreditAmountAsync(string? searchTerm,DateTime? startDate,DateTime? endDate);
         Task<PagedResult<LedgerEntry>> GetPaymentEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize);
