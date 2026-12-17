@@ -91,10 +91,11 @@ namespace HansdeepKhataLedger.Infrastructure.Services
             existingEntry.UpdatedByUserId = _currentUserService.UserId;
 
             await _ledgerRepository.UpdateAsync(existingEntry);
+            _dbContext.Entry(existingEntry).Property(x => x.RowVersion).OriginalValue = ledgerEntry.RowVersion;
             await _dbContext.SaveChangesAsync();
         }
 
-        public async Task DeleteLedgerEntryAsync(int id)
+        public async Task DeleteLedgerEntryAsync(int id, byte[] rowVersion)
         {
             var existingEntry = await _ledgerRepository.GetByIdAsync(id);
 
@@ -106,6 +107,11 @@ namespace HansdeepKhataLedger.Infrastructure.Services
             existingEntry.UpdatedByUserId = _currentUserService.UserId;
 
             await _ledgerRepository.UpdateAsync(existingEntry);
+
+            _dbContext.Entry(existingEntry)
+                .Property(x => x.RowVersion)
+                .OriginalValue = rowVersion;
+
             await _dbContext.SaveChangesAsync();
         }
         public async Task<PagedResult<LedgerEntry>> GetCreditEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize)
@@ -127,6 +133,62 @@ namespace HansdeepKhataLedger.Infrastructure.Services
         public async Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm, DateTime? startDate, DateTime? endDate)
         {
             return await _ledgerRepository.GetCustomerOutstandingReportsAsync(searchTerm, startDate, endDate);
+        }
+        public async Task<CustomerLedgerCalculationResult>GetCustomerLedgerCalculationAsync(int customerId, DateTime? startDate)
+        {
+            var entries = await _ledgerRepository.GetByCustomerIdAsync(customerId);
+
+            var orderedEntries = entries
+                .OrderBy(e => e.EntryDate)
+                .ThenBy(e => e.Id)
+                .ToList();
+
+            // Calculate the customer's full current balance.
+            var currentBalance = orderedEntries.Sum(e =>
+                e.EntryType == LedgerEntryType.Borrow
+                    ? e.Amount
+                    : -e.Amount);
+
+            // Calculate opening balance before the selected start date.
+            var openingBalance = startDate.HasValue
+                ? orderedEntries
+                    .Where(e => e.EntryDate.Date < startDate.Value.Date)
+                    .Sum(e => e.EntryType == LedgerEntryType.Borrow
+                        ? e.Amount
+                        : -e.Amount)
+                : 0m;
+
+            var runningBalance = openingBalance;
+
+            // Calculate running balances for transactions on or after start date.
+            var calculatedEntries = orderedEntries
+                .Where(e => !startDate.HasValue ||
+                            e.EntryDate.Date >= startDate.Value.Date)
+                .Select(entry =>
+                {
+                    runningBalance += entry.EntryType == LedgerEntryType.Borrow
+                        ? entry.Amount
+                        : -entry.Amount;
+
+                    return new LedgerEntryBalanceDto
+                    {
+                        Id = entry.Id,
+                        EntryDate = entry.EntryDate,
+                        EntryType = entry.EntryType,
+                        Amount = entry.Amount,
+                        Description = entry.Description,
+                        RunningBalance = runningBalance,
+                        RowVersion = entry.RowVersion
+                    };
+                })
+                .ToList();
+
+            return new CustomerLedgerCalculationResult
+            {
+                CurrentBalance = currentBalance,
+                OpeningBalance = openingBalance,
+                Entries = calculatedEntries
+            };
         }
     }
 }

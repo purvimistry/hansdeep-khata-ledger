@@ -26,7 +26,10 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.Entity<LedgerEntry>()
-                .HasQueryFilter(l => !l.IsDeleted);
+                        .HasQueryFilter(l =>
+                            !l.IsDeleted && !l.Customer.IsDeleted);
+            modelBuilder.Entity<Customer>()
+                .HasQueryFilter(c => !c.IsDeleted);
         }
     }
 }

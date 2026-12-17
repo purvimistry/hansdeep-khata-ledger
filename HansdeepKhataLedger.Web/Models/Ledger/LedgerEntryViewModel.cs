@@ -15,5 +15,6 @@ namespace HansdeepKhataLedger.Web.Models.Ledger
         public string? Description { get; set; }
 
         public decimal RunningBalance { get; set; }
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }
 }

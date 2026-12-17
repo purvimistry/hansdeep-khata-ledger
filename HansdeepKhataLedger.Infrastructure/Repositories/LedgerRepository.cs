@@ -35,6 +35,7 @@ namespace HansdeepKhataLedger.Infrastructure.Repositories
         public async Task<LedgerEntry?> GetByIdAsync(int id)
         {
             return await _dbContext.LedgerEntries
+                .AsNoTracking()
                 .FirstOrDefaultAsync(l => l.Id == id);
         }
 

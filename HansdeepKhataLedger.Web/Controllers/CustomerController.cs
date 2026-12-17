@@ -7,6 +7,8 @@ using HansdeepKhataLedger.Web.Models.Customer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
 
 namespace HansdeepKhataLedger.Web.Controllers
@@ -96,7 +98,20 @@ namespace HansdeepKhataLedger.Web.Controllers
                 Notes = model.Notes,
                 IsActive = true
             };
-            await _customerService.AddCustomerAsync(customer, CurrentUserId);
+            try
+            {
+                await _customerService.AddCustomerAsync(customer, CurrentUserId);
+            }
+            catch (DuplicateMobileNumberException)
+            {
+                ModelState.AddModelError(
+                    nameof(model.MobileNumber),
+                    "A customer with this mobile number already exists.");
+
+                await LoadDropdownsAsync(model.VillageId, model.AreaId);
+                return View(model);
+            }
+
             TempData["Success"] = "Customer added successfully.";
 
             return RedirectToAction(nameof(Index));
@@ -157,7 +172,19 @@ namespace HansdeepKhataLedger.Web.Controllers
                 Notes = model.Notes,
                 IsActive = existingCustomer.IsActive
             };
-            await _customerService.UpdateCustomerAsync(customer, CurrentUserId);
+            try
+            {
+                await _customerService.UpdateCustomerAsync(customer, CurrentUserId);
+            }
+            catch (DuplicateMobileNumberException)
+            {
+                ModelState.AddModelError(
+                    nameof(model.MobileNumber),
+                    "A customer with this mobile number already exists.");
+
+                await LoadDropdownsAsync(model.VillageId, model.AreaId);
+                return View(model);
+            }
             TempData["Success"] = "Customer updated successfully";
             return RedirectToAction(nameof(Index));
         }

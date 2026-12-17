@@ -16,5 +16,6 @@ namespace HansdeepKhataLedger.Domain.Entities
         public decimal Amount {  get; set; }
         public string? Description {  get; set; }
         public DateTime EntryDate {  get; set; }
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }
 }

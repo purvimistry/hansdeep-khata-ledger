@@ -4,6 +4,8 @@ using HansdeepKhataLedger.Application.Interfaces.Services;
 using HansdeepKhataLedger.Domain.Entities;
 using HansdeepKhataLedger.Infrastructure.Persistence;
 using HansdeepKhataLedger.Infrastructure.Repositories;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -71,8 +73,16 @@ namespace HansdeepKhataLedger.Infrastructure.Services
 
             customer.CreatedByUserId = userId;
             customer.CreatedAt = IndiaTime.Now;
-             await _customerRepository.AddAsync(customer);    
-            await _dbContext.SaveChangesAsync();    
+             await _customerRepository.AddAsync(customer);
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsDuplicateMobileNumberException(ex))
+            {
+                throw new DuplicateMobileNumberException();
+            }
+             
         }
 
         public async Task<PagedResult<Customer>> GetAllCustomersAsync(string? searchTerm, int? villageId, int? areaId, int page, int pageSize)
@@ -142,7 +152,14 @@ namespace HansdeepKhataLedger.Infrastructure.Services
 
             existingCustomer.UpdatedAt = IndiaTime.Now;
             existingCustomer.UpdatedByUserId = userId;
-            await _dbContext.SaveChangesAsync();
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsDuplicateMobileNumberException(ex))
+            {
+                throw new DuplicateMobileNumberException();
+            }
         }
 
         public async Task<List<Village>> GetVillagesAsync()
@@ -206,6 +223,16 @@ namespace HansdeepKhataLedger.Infrastructure.Services
     List<int> customerIds)
         {
             return await _ledgerRepository.GetCustomerLedgerSummariesAsync(customerIds);
+        }
+        private bool IsDuplicateMobileNumberException(DbUpdateException ex)
+        {
+            var sqlException = ex.InnerException as SqlException;
+
+            return sqlException != null &&
+                   (sqlException.Number == 2601 || sqlException.Number == 2627) &&
+                   sqlException.Message.Contains(
+                       "IX_Customers_MobileNumber",
+                       StringComparison.OrdinalIgnoreCase);
         }
     }
 }

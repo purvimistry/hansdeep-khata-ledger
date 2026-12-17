@@ -6,6 +6,7 @@ using HansdeepKhataLedger.Domain.Enums;
 using HansdeepKhataLedger.Web.Models.Ledger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace HansdeepKhataLedger.Web.Controllers
 {
@@ -20,8 +21,9 @@ namespace HansdeepKhataLedger.Web.Controllers
             _ledgerService = ledgerService;
             _customerService = customerService;
         }
+
         [HttpGet]
-        public async Task<IActionResult> Index( int customerId, DateTime? startDate, DateTime? endDate, LedgerEntryType? entryType, int page = 1)
+        public async Task<IActionResult> Index( int customerId, DateTime? startDate, DateTime? endDate,LedgerEntryType? entryType,int page = 1)
         {
             const int pageSize = 10;
 
@@ -32,20 +34,9 @@ namespace HansdeepKhataLedger.Web.Controllers
             if (customer == null)
                 return NotFound();
 
-            var entries = await _ledgerService.GetCustomerLedgerAsync(customerId);
+            var calculation = await _ledgerService
+                .GetCustomerLedgerCalculationAsync(customerId, startDate);
 
-            var orderedEntries = entries
-                .OrderBy(e => e.EntryDate)
-                .ThenBy(e => e.Id)
-                .ToList();
-
-            // Always calculate the customer's full current balance.
-            var currentBalance = orderedEntries.Sum(e =>
-                e.EntryType == LedgerEntryType.Borrow
-                    ? e.Amount
-                    : -e.Amount);
-
-            // Validate the selected date range.
             if (startDate.HasValue && endDate.HasValue &&
                 startDate.Value.Date > endDate.Value.Date)
             {
@@ -60,7 +51,7 @@ namespace HansdeepKhataLedger.Web.Controllers
                     MobileNumber = customer.MobileNumber ?? string.Empty,
                     VillageName = customer.Village.Name ?? string.Empty,
                     AreaName = customer.Area?.Name,
-                    CurrentBalance = currentBalance,
+                    CurrentBalance = calculation.CurrentBalance,
                     StartDate = startDate,
                     EndDate = endDate,
                     EntryType = entryType,
@@ -72,22 +63,8 @@ namespace HansdeepKhataLedger.Web.Controllers
                 });
             }
 
-            // Calculate balance before the selected start date.
-            var openingBalance = startDate.HasValue
-                ? orderedEntries
-                    .Where(e => e.EntryDate.Date < startDate.Value.Date)
-                    .Sum(e => e.EntryType == LedgerEntryType.Borrow
-                        ? e.Amount
-                        : -e.Amount)
-                : 0m;
-
-            var filteredEntries = orderedEntries.AsEnumerable();
-
-            if (startDate.HasValue)
-            {
-                filteredEntries = filteredEntries.Where(e =>
-                    e.EntryDate.Date >= startDate.Value.Date);
-            }
+            // Apply end-date filter after running balances are calculated.
+            var filteredEntries = calculation.Entries.AsEnumerable();
 
             if (endDate.HasValue)
             {
@@ -95,36 +72,29 @@ namespace HansdeepKhataLedger.Web.Controllers
                     e.EntryDate.Date < endDate.Value.Date.AddDays(1));
             }
 
-            // Calculate running balances using ALL transactions in the date range.
-            var runningBalance = openingBalance;
-
-            var allEntryViewModels = filteredEntries.Select(entry =>
-            {
-                if (entry.EntryType == LedgerEntryType.Borrow)
-                    runningBalance += entry.Amount;
-                else if (entry.EntryType == LedgerEntryType.Payment)
-                    runningBalance -= entry.Amount;
-
-                return new LedgerEntryViewModel
+            // Apply transaction type filter after calculating running balances.
+            var entryViewModels = filteredEntries
+                .Select(e => new LedgerEntryViewModel
                 {
-                    Id = entry.Id,
-                    EntryDate = entry.EntryDate,
-                    EntryType = entry.EntryType,
-                    Amount = entry.Amount,
-                    Description = entry.Description,
-                    RunningBalance = runningBalance
-                };
-            }).ToList();
+                    Id = e.Id,
+                    EntryDate = e.EntryDate,
+                    EntryType = e.EntryType,
+                    Amount = e.Amount,
+                    Description = e.Description,
+                    RunningBalance = e.RunningBalance,
+                    RowVersion = e.RowVersion
+                });
 
-            // Apply transaction type filter only after calculating running balances.
-            var entryViewModels = entryType.HasValue
-                ? allEntryViewModels
-                    .Where(e => e.EntryType == entryType.Value)
-                    .ToList()
-                : allEntryViewModels;
+            if (entryType.HasValue)
+            {
+                entryViewModels = entryViewModels
+                    .Where(e => e.EntryType == entryType.Value);
+            }
 
-            // Apply pagination after calculating running balances.
-            var totalRecords = entryViewModels.Count;
+            var entriesList = entryViewModels.ToList();
+
+            // Apply pagination.
+            var totalRecords = entriesList.Count;
 
             var totalPages = (int)Math.Ceiling(
                 totalRecords / (double)pageSize);
@@ -133,7 +103,7 @@ namespace HansdeepKhataLedger.Web.Controllers
                 ? Math.Min(page, totalPages)
                 : 1;
 
-            var paginatedEntries = entryViewModels
+            var paginatedEntries = entriesList
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
@@ -145,13 +115,11 @@ namespace HansdeepKhataLedger.Web.Controllers
                 MobileNumber = customer.MobileNumber ?? string.Empty,
                 VillageName = customer.Village.Name ?? string.Empty,
                 AreaName = customer.Area?.Name,
-                CurrentBalance = currentBalance,
+                CurrentBalance = calculation.CurrentBalance,
+                OpeningBalance = calculation.OpeningBalance,
                 StartDate = startDate,
                 EndDate = endDate,
-                OpeningBalance = openingBalance,
                 EntryType = entryType,
-
-
                 Entries = new PagedResult<LedgerEntryViewModel>
                 {
                     Items = paginatedEntries,
@@ -163,6 +131,7 @@ namespace HansdeepKhataLedger.Web.Controllers
 
             return View(model);
         }
+
         [HttpGet]
         public async Task<IActionResult> Create(int customerId)
         {
@@ -229,7 +198,8 @@ namespace HansdeepKhataLedger.Web.Controllers
                 EntryType = entry.EntryType,
                 Amount = entry.Amount,
                 EntryDate = entry.EntryDate,
-                Description = entry.Description
+                Description = entry.Description,
+                RowVersion = entry.RowVersion
             };
 
             ViewBag.CustomerName = customer.FullName;
@@ -265,10 +235,20 @@ namespace HansdeepKhataLedger.Web.Controllers
                 EntryType = model.EntryType,
                 Amount = model.Amount,
                 EntryDate = model.EntryDate,
-                Description = model.Description
+                Description = model.Description,
+                RowVersion = model.RowVersion
             };
+            try
+            {
+                await _ledgerService.UpdateLedgerEntryAsync(updatedEntry);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Error"] =
+                    "This transaction was modified by another request. The latest saved values are shown below. Please review them before making changes.";
 
-            await _ledgerService.UpdateLedgerEntryAsync(updatedEntry);
+                return RedirectToAction(nameof(Edit), new { id = model.Id });
+            }
 
             TempData["Success"] = "Transaction updated successfully.";
 
@@ -279,7 +259,7 @@ namespace HansdeepKhataLedger.Web.Controllers
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, byte[] rowVersion)
         {
             var entry = await _ledgerService.GetLedgerEntryByIdAsync(id);
 
@@ -288,14 +268,21 @@ namespace HansdeepKhataLedger.Web.Controllers
 
             var customerId = entry.CustomerId;
 
-            await _ledgerService.DeleteLedgerEntryAsync(id);
+            try
+            {
+                await _ledgerService.DeleteLedgerEntryAsync(id, rowVersion);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Error"] =
+                    "This transaction was modified by another request. Please refresh the ledger and try again.";
+
+                return RedirectToAction(nameof(Index), new { customerId });
+            }
 
             TempData["Success"] = "Transaction deleted successfully.";
 
-            return RedirectToAction(nameof(Index), new
-            {
-                customerId
-            });
+            return RedirectToAction(nameof(Index), new { customerId });
         }
 
         [HttpGet]

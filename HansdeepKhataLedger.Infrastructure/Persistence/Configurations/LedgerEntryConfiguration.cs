@@ -13,7 +13,12 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<LedgerEntry> builder)
         {
-            builder.ToTable("LedgerEntries");
+            builder.ToTable("LedgerEntries", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_LedgerEntries_Amount_Positive",
+                    "[Amount] > 0");
+            });
             builder.HasKey(l => l.Id);
             builder.Property(l => l.Amount)
                 .HasColumnType("decimal(18,2)")
@@ -26,6 +31,8 @@ namespace HansdeepKhataLedger.Infrastructure.Persistence.Configurations
             builder.Property(l => l.EntryType)
                 .HasConversion<int>()
                 .IsRequired();
+            builder.Property(x => x.RowVersion)
+                .IsRowVersion();
             builder.HasOne(l => l.Customer)
                 .WithMany(c => c.LedgerEntries)
                 .HasForeignKey(l => l.CustomerId)

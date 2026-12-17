@@ -15,11 +15,12 @@ namespace HansdeepKhataLedger.Application.Interfaces.Services
         Task AddLedgerEntryAsync(LedgerEntry ledgerEntry);
         Task<LedgerEntry?> GetLedgerEntryByIdAsync(int id);
         Task UpdateLedgerEntryAsync(LedgerEntry ledgerEntry);
-        Task DeleteLedgerEntryAsync(int id);
+        Task DeleteLedgerEntryAsync(int id, byte[] rowVersion);
         Task<PagedResult<LedgerEntry>> GetCreditEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize);
         Task<decimal> GetTotalCreditAmountAsync(string? searchTerm,DateTime? startDate,DateTime? endDate);
         Task<PagedResult<LedgerEntry>> GetPaymentEntriesAsync(string? searchTerm,DateTime? startDate,DateTime? endDate,int page,int pageSize);
         Task<decimal> GetTotalPaymentAmountAsync(string? searchTerm,DateTime? startDate,DateTime? endDate);
         Task<List<CustomerOutstandingReport>> GetCustomerOutstandingReportsAsync(string? searchTerm, DateTime? startDate, DateTime? endDate);
+        Task<CustomerLedgerCalculationResult> GetCustomerLedgerCalculationAsync(int customerId, DateTime? startDate);
     }
 }

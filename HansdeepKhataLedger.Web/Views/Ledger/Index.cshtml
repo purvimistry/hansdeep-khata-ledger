@@ -295,6 +295,7 @@
                                                   onsubmit="return confirm('Are you sure you want to delete this transaction?');">
 
                                                 @Html.AntiForgeryToken()
+                                                <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(entry.RowVersion)" />
 
                                                 <button type="submit" class="entry-menu-item delete-item">
                                                     Delete
